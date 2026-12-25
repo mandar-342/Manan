@@ -14,13 +14,13 @@ export function Mark({ className = "" }: { className?: string }) {
 export function Nav({ overlay = false }: { overlay?: boolean }) {
   return (
     <header
-      className={`${overlay ? "fixed inset-x-0 top-0" : "relative"} z-40 flex items-center justify-between px-6 py-5 md:px-12`}
+      className={`${overlay ? "fixed inset-x-0 top-0 text-paper mix-blend-difference" : "relative text-ink"} z-40 flex items-center justify-between px-6 py-5 md:px-12`}
     >
-      <Link href="/" className="flex items-center gap-2.5 text-ink">
-        <Mark className="h-6 w-6 -translate-y-px text-maroon" />
+      <Link href="/" className="flex items-center gap-2.5">
+        <Mark className={`h-6 w-6 -translate-y-px ${overlay ? "" : "text-maroon"}`} />
         <span className="display text-[22px] tracking-tight">Manan</span>
       </Link>
-      <nav className="label flex items-center gap-6 text-ink/80 md:gap-9">
+      <nav className="label flex items-center gap-6 opacity-80 md:gap-9">
         <Link href="/read" className="hover:text-maroon">
           Read
         </Link>

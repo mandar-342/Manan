@@ -91,3 +91,52 @@ body {
     animation: none;
   }
 }
+
+/* Recall orb */
+.orb-ring {
+  background: conic-gradient(from 0deg, #9fd7ff, #c6a8ff, #ffb3d1, #ffe29a, #a8f0c6, #9fd7ff);
+  -webkit-mask: radial-gradient(circle, transparent 64%, #000 66%, #000 70%, transparent 73%);
+  mask: radial-gradient(circle, transparent 64%, #000 66%, #000 70%, transparent 73%);
+  filter: blur(6px);
+  animation: orb-spin 14s linear infinite;
+}
+.orb-core {
+  animation: orb-breathe 6s ease-in-out infinite;
+}
+.orb-dot {
+  animation: orb-float 4.2s ease-in-out infinite;
+  opacity: 0;
+}
+@keyframes orb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes orb-breathe {
+  50% {
+    transform: scale(1.08);
+  }
+}
+@keyframes orb-float {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  50% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orb-ring,
+  .orb-core,
+  .orb-dot {
+    animation: none;
+  }
+  .orb-dot {
+    opacity: 0.6;
+  }
+}

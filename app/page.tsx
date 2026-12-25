@@ -1,8 +1,12 @@
 import Link from "next/link";
 import { Hero3D } from "@/components/Hero3D";
 import { Nav } from "@/components/Nav";
-import { PageDemo } from "@/components/PageDemo";
+import { HearSection } from "@/components/HearSection";
+import { MistReveal } from "@/components/MistReveal";
+import { RecallOrb } from "@/components/RecallOrb";
+import { ScriptTunnel } from "@/components/ScriptTunnel";
 import { Wordmark } from "@/components/Wordmark";
+import { WordRain } from "@/components/WordRain";
 
 const PITCH = [
   {
@@ -84,25 +88,15 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Reader preview */}
-      <section className="grid items-center gap-16 px-6 py-28 md:grid-cols-2 md:px-12">
-        <div>
-          <p className="label text-ink/50">01 — The reader</p>
-          <h2 className="display mt-6 text-[clamp(2.4rem,5vw,4.2rem)]">
-            <span className="text-ink/35">Every line lit up.</span>
-            <br />
-            Every word within reach.
-          </h2>
-          <p className="mt-6 max-w-md text-[16px] leading-relaxed text-ink/70">
-            Listen in the book&apos;s language, in yours, or both, sentence by sentence. Or read it yourself, and Manan marks the words worth practising.
-          </p>
-        </div>
-        <PageDemo />
-      </section>
+      <ScriptTunnel />
+      <HearSection />
+      <WordRain />
+      <MistReveal />
+      <RecallOrb />
 
       {/* How it works */}
       <section id="how" className="bg-[#f3ede4] px-6 py-28 md:px-12">
-        <p className="label text-ink/50">02 — How it works</p>
+        <p className="label text-ink/50">06 — How it works</p>
         <h2 className="display mt-6 text-[clamp(2.4rem,5vw,4.2rem)]">
           <span className="text-ink/35">Reading is easy.</span>
           <br />
