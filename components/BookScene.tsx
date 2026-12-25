@@ -65,7 +65,8 @@ function shadowTexture() {
 }
 
 function Book({ fam }: { fam: string }) {
-  const group = useRef<THREE.Group>(null);
+  const float = useRef<THREE.Group>(null);
+  const book = useRef<THREE.Group>(null);
   const flip = useRef<THREE.Group>(null);
   const reader = useRef<THREE.Mesh>(null);
   const glyphs = useRef<THREE.Group>(null);
@@ -84,27 +85,30 @@ function Book({ fam }: { fam: string }) {
   const right = useMemo(() => pageTexture(RIGHT, fam), [fam]);
   const shadow = useMemo(() => shadowTexture(), []);
   const glyphMaps = useMemo(() => GLYPHS.map((g) => glyphTexture(g, fam)), [fam]);
-  const seeds = useMemo(() => GLYPHS.map((_, i) => ({ x: (i / GLYPHS.length - 0.5) * 2.6, phase: i * 0.37, speed: 0.12 + (i % 3) * 0.04 })), []);
+  const seeds = useMemo(() => GLYPHS.map((_, i) => ({ x: (i / GLYPHS.length - 0.5) * 3, phase: i * 0.37, speed: 0.1 + (i % 3) * 0.035 })), []);
 
-  const narrow = viewport.width < 3.6;
+  // Portrait screens: book above the headline. Wide screens: book to the right of it.
+  const portrait = viewport.aspect < 1;
+  const scale = portrait ? Math.min(0.62, viewport.width / 4.8) : 0.74;
+  const x = portrait ? 0 : Math.min(viewport.width * 0.25, 2.7);
+  const y = portrait ? viewport.height * 0.24 : 0.55;
 
   useFrame(({ clock }, dt) => {
     const t = clock.elapsedTime;
-    const g = group.current;
-    if (g) {
-      const scroll = Math.min(window.scrollY / window.innerHeight, 1.2);
-      g.rotation.x = THREE.MathUtils.damp(g.rotation.x, 0.15 - pointer.y * 0.08 - scroll * 0.3, 4, dt);
-      g.rotation.z = THREE.MathUtils.damp(g.rotation.z, -0.12 + pointer.x * 0.1, 4, dt);
-      g.position.y = Math.sin(t * 0.9) * 0.04 - scroll * 0.6;
+    const scroll = Math.min(window.scrollY / window.innerHeight, 1.5);
+    if (float.current) float.current.position.y = y + Math.sin(t * 0.9) * 0.06 + scroll * 0.9;
+    const b = book.current;
+    if (b) {
+      b.rotation.x = THREE.MathUtils.damp(b.rotation.x, 0.85 - pointer.y * 0.1 + scroll * 0.25, 4, dt);
+      b.rotation.y = THREE.MathUtils.damp(b.rotation.y, -0.32 + pointer.x * 0.18 + scroll * 0.4, 4, dt);
+      b.rotation.z = THREE.MathUtils.damp(b.rotation.z, 0.06, 4, dt);
     }
-    // A page turns every few seconds.
     const cycle = (t % 7) / 7;
     const turn = THREE.MathUtils.smootherstep(cycle, 0.55, 0.85);
     if (flip.current) {
       flip.current.rotation.z = turn * Math.PI * 0.98;
       flip.current.visible = turn > 0.001 && turn < 0.999;
     }
-    // The reading highlight steps down the right page, line by line.
     if (reader.current) {
       const line = Math.floor((t * 0.8) % RIGHT.length);
       const target = D / 2 - D * (LINE_TOP + line * LINE_STEP);
@@ -112,62 +116,68 @@ function Book({ fam }: { fam: string }) {
       m.position.z = THREE.MathUtils.damp(m.position.z, -target, 10, dt);
       (m.material as THREE.MeshBasicMaterial).opacity = RIGHT[line] ? 0.32 : 0;
     }
-    // Letters drift up off the page.
     glyphs.current?.children.forEach((child, i) => {
       const s = seeds[i];
       const k = (t * s.speed + s.phase) % 1;
-      child.position.set(s.x + Math.sin(t + i) * 0.1, 0.15 + k * 1.8, Math.cos(t * 0.6 + i) * 0.5);
-      const mat = (child as THREE.Sprite).material;
-      mat.opacity = Math.sin(k * Math.PI) * 0.85;
+      child.position.set(s.x + Math.sin(t + i) * 0.12, 0.3 + k * 2.2, Math.cos(t * 0.6 + i) * 0.6);
+      (child as THREE.Sprite).material.opacity = Math.sin(k * Math.PI) * 0.8;
     });
   });
 
   return (
-    <group ref={group} scale={narrow ? 0.68 : 1}>
-      <mesh rotation-x={-Math.PI / 2} position={[0, -0.12, 0]}>
-        <planeGeometry args={[4.6, 3.6]} />
+    <group position={[x, 0, 0]} scale={scale}>
+      {/* Pedestal and its shadow */}
+      <mesh position={[0, -1.55, 0]} visible={!portrait}>
+        <cylinderGeometry args={[0.8, 0.86, 0.14, 64]} />
+        <meshStandardMaterial color="#5b3a2f" roughness={0.75} />
+      </mesh>
+      <mesh rotation-x={-Math.PI / 2} position={[0, -1.64, 0]} visible={!portrait}>
+        <planeGeometry args={[4.6, 2.6]} />
         <meshBasicMaterial map={shadow} transparent depthWrite={false} />
       </mesh>
-      {/* Cover */}
-      <mesh position={[0, -0.07, 0]}>
-        <boxGeometry args={[W * 2 + 0.16, 0.04, D + 0.14]} />
-        <meshStandardMaterial color="#6d1a25" roughness={0.6} />
-      </mesh>
-      {/* Page blocks */}
-      {[-1, 1].map((side) => (
-        <group key={side}>
-          <mesh position={[(side * W) / 2, -0.01, 0]}>
-            <boxGeometry args={[W, 0.08, D]} />
-            <meshStandardMaterial color="#e9dfcc" roughness={0.9} />
+
+      <group ref={float}>
+        <group ref={book}>
+          {[-1, 1].map((side) => (
+            <group key={side} rotation-z={side * 0.16}>
+              <mesh position={[side * (W / 2 + 0.04), -0.075, 0]}>
+                <boxGeometry args={[W + 0.08, 0.05, D + 0.14]} />
+                <meshStandardMaterial color="#6d1a25" roughness={0.6} />
+              </mesh>
+              <mesh position={[(side * W) / 2, -0.01, 0]}>
+                <boxGeometry args={[W, 0.08, D]} />
+                <meshStandardMaterial color="#e9dfcc" roughness={0.9} />
+              </mesh>
+              <mesh position={[(side * W) / 2, 0.031, 0]} rotation-x={-Math.PI / 2}>
+                <planeGeometry args={[W, D]} />
+                <meshStandardMaterial map={side < 0 ? left : right} roughness={0.95} />
+              </mesh>
+            </group>
+          ))}
+          <group rotation-z={0.16}>
+          <mesh ref={reader} rotation-x={-Math.PI / 2} position={[W / 2, 0.034, 0]}>
+            <planeGeometry args={[W * 0.86, 0.12]} />
+            <meshBasicMaterial color="#e0892b" transparent opacity={0.3} depthWrite={false} />
           </mesh>
-          <mesh position={[(side * W) / 2, 0.031, 0]} rotation-x={-Math.PI / 2}>
-            <planeGeometry args={[W, D]} />
-            <meshStandardMaterial map={side < 0 ? left : right} roughness={0.95} />
-          </mesh>
+          <group ref={flip} position={[0, 0.04, 0]}>
+            <mesh position={[W / 2, 0, 0]} rotation-x={-Math.PI / 2}>
+              <planeGeometry args={[W, D]} />
+              <meshStandardMaterial map={right} roughness={0.95} />
+            </mesh>
+            <mesh position={[W / 2, -0.001, 0]} rotation-x={Math.PI / 2}>
+              <planeGeometry args={[W, D]} />
+              <meshStandardMaterial color="#efe6d6" roughness={0.95} />
+            </mesh>
+          </group>
+          </group>
         </group>
-      ))}
-      {/* Reading highlight */}
-      <mesh ref={reader} rotation-x={-Math.PI / 2} position={[W / 2, 0.034, 0]}>
-        <planeGeometry args={[W * 0.86, 0.12]} />
-        <meshBasicMaterial color="#e0892b" transparent opacity={0.3} depthWrite={false} />
-      </mesh>
-      {/* Turning page, hinged at the spine */}
-      <group ref={flip} position={[0, 0.04, 0]}>
-        <mesh position={[W / 2, 0, 0]} rotation-x={-Math.PI / 2}>
-          <planeGeometry args={[W, D]} />
-          <meshStandardMaterial map={right} roughness={0.95} />
-        </mesh>
-        <mesh position={[W / 2, -0.001, 0]} rotation-x={Math.PI / 2}>
-          <planeGeometry args={[W, D]} />
-          <meshStandardMaterial color="#efe6d6" roughness={0.95} />
-        </mesh>
-      </group>
-      <group ref={glyphs}>
-        {glyphMaps.map((map, i) => (
-          <sprite key={i} scale={0.22}>
-            <spriteMaterial map={map} transparent depthWrite={false} />
-          </sprite>
-        ))}
+        <group ref={glyphs}>
+          {glyphMaps.map((map, i) => (
+            <sprite key={i} scale={0.24}>
+              <spriteMaterial map={map} transparent depthWrite={false} />
+            </sprite>
+          ))}
+        </group>
       </group>
     </group>
   );
@@ -187,14 +197,14 @@ export default function BookScene() {
   }, []);
 
   return (
-    <div className="pointer-events-none absolute -inset-x-16 -inset-y-12 transition-opacity duration-1000 md:-inset-x-24" style={{ opacity: shown ? 1 : 0 }} aria-hidden>
+    <div className="pointer-events-none absolute inset-0 transition-opacity duration-1000" style={{ opacity: shown ? 1 : 0 }} aria-hidden>
       {fam && (
         <Canvas
           dpr={[1, 2]}
-          camera={{ position: [0, 4.4, 4.4], fov: 34 }}
+          camera={{ position: [0, 0.6, 7.2], fov: 34 }}
           gl={{ antialias: true, alpha: true }}
           onCreated={({ camera }) => {
-            camera.lookAt(0, 0, 0);
+            camera.lookAt(0, -0.2, 0);
             setShown(true);
           }}
         >

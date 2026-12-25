@@ -17,6 +17,7 @@
   --font-sans: var(--font-ui), var(--font-devanagari), system-ui, sans-serif;
   --font-serif: var(--font-display), var(--font-devanagari), Georgia, serif;
   --font-deva: var(--font-devanagari), serif;
+  --font-mono: var(--font-code), ui-monospace, monospace;
 }
 
 html {
@@ -26,6 +27,22 @@ html {
 
 body {
   font-family: var(--font-sans);
+}
+
+/* Large light serif headlines with tight spacing. */
+.display {
+  font-family: var(--font-display), var(--font-devanagari), Georgia, serif;
+  font-weight: 380;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+}
+
+/* Small uppercase mono labels. */
+.label {
+  font-family: var(--font-code), ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
 }
 
 ::selection {
@@ -49,5 +66,28 @@ body {
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Wordmark text rows slide sideways forever. */
+.wm-row {
+  transform-box: fill-box;
+  animation: wm-slide 90s linear infinite;
+}
+.wm-rev {
+  animation-direction: reverse;
+}
+@keyframes wm-slide {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wm-row {
+    animation: none;
   }
 }

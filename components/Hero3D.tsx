@@ -8,9 +8,5 @@ if (typeof window !== "undefined") void load();
 const BookScene = dynamic(load, { ssr: false });
 
 export function Hero3D() {
-  return (
-    <div className="relative h-[340px] w-full md:h-[560px]">
-      <BookScene />
-    </div>
-  );
+  return <BookScene />;
 }

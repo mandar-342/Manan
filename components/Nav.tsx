@@ -10,20 +10,25 @@ export function Mark({ className = "" }: { className?: string }) {
   );
 }
 
-export function Nav({ right }: { right?: React.ReactNode }) {
+// overlay: float over the page (landing hero) instead of taking up space.
+export function Nav({ overlay = false }: { overlay?: boolean }) {
   return (
-    <header className="relative z-20 flex items-center justify-between px-5 py-4 md:px-10">
-      <Link href="/" className="flex items-center gap-2 text-maroon">
-        <Mark className="h-7 w-7" />
-        <span className="text-lg font-semibold tracking-tight text-ink">Manan</span>
+    <header
+      className={`${overlay ? "fixed inset-x-0 top-0" : "relative"} z-40 flex items-center justify-between px-6 py-5 md:px-12`}
+    >
+      <Link href="/" className="flex items-center gap-2.5 text-ink">
+        <Mark className="h-6 w-6 -translate-y-px text-maroon" />
+        <span className="display text-[22px] tracking-tight">Manan</span>
       </Link>
-      <nav className="flex items-center gap-5 text-sm text-ink/80">
-        {right}
+      <nav className="label flex items-center gap-6 text-ink/80 md:gap-9">
+        <Link href="/read" className="hover:text-maroon">
+          Read
+        </Link>
         <Link href="/recall" className="hover:text-maroon">
           Recall
         </Link>
-        <Link href="/read" className="rounded-full bg-ink px-4 py-2 text-paper hover:bg-maroon">
-          Read a page
+        <Link href="/#how" className="hidden hover:text-maroon sm:inline">
+          How it works
         </Link>
       </nav>
     </header>
