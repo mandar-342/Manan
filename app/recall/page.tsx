@@ -41,7 +41,8 @@ export default function RecallPage() {
     setError(null);
     try {
       const said = await transcribe(clip, card.to);
-      const { level } = await post<{ level: number }>("/api/grade", { question: card.q, model: card.a, answer: said });
+      const question = card.kind === "word" ? `What does the word "${card.q}" mean?` : card.q;
+      const { level } = await post<{ level: number }>("/api/grade", { question, model: card.a, answer: said });
       const days = practice ? 0 : await review(card.id, level);
       setResult({ said, level, days });
       if (level < 3) say(card.a, card.to).catch(() => {});
@@ -109,15 +110,22 @@ export default function RecallPage() {
                 <p className="text-xs uppercase tracking-widest text-paper/50">
                   {card.book} · {queue.length} left
                 </p>
-                <p className="mt-3 font-serif text-2xl leading-snug">{card.q}</p>
+                {card.kind === "word" ? (
+                  <>
+                    <p className="mt-3 text-paper/60">What does this word mean?</p>
+                    <p className="mt-1 font-deva text-5xl">{card.q}</p>
+                  </>
+                ) : (
+                  <p className="mt-3 font-serif text-2xl leading-snug">{card.q}</p>
+                )}
                 <button
                   onClick={() => {
                     unlockAudio();
-                    say(card.q, card.to).catch((e) => setError(e.message));
+                    say(card.q, card.kind === "word" ? card.from : card.to).catch((e) => setError(e.message));
                   }}
                   className="mt-4 text-sm text-saffron hover:underline"
                 >
-                  Hear the question
+                  {card.kind === "word" ? "Hear the word" : "Hear the question"}
                 </button>
               </div>
 

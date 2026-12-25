@@ -2,6 +2,7 @@ import { get, set } from "idb-keyval";
 
 export type Card = {
   id: string;
+  kind?: "idea" | "word"; // a word card: q is the word, a its meaning
   q: string;
   a: string;
   book: string;
@@ -38,6 +39,16 @@ export async function review(id: string, level: number): Promise<number> {
   card.due = Date.now() + days * DAY;
   await set(KEY, all);
   return days;
+}
+
+// Saves a looked-up word so recall can ask about it later. Ignores words already saved.
+export async function addWord(w: { word: string; meaning: string; book: string; from: string; to: string }) {
+  const all = await loadCards();
+  if (all.some((c) => c.kind === "word" && c.q === w.word && c.from === w.from)) return false;
+  const now = Date.now();
+  all.push({ id: crypto.randomUUID(), kind: "word", q: w.word, a: w.meaning, book: w.book, from: w.from, to: w.to, step: 0, due: now + DAY, made: now });
+  await set(KEY, all);
+  return true;
 }
 
 export async function dueCards(): Promise<Card[]> {
