@@ -5,7 +5,7 @@ import { HearSection } from "@/components/HearSection";
 import { MistReveal } from "@/components/MistReveal";
 import { RecallOrb } from "@/components/RecallOrb";
 import { ScriptTunnel } from "@/components/ScriptTunnel";
-import { Wordmark } from "@/components/Wordmark";
+import { Footer } from "@/components/Footer";
 import { WordRain } from "@/components/WordRain";
 
 const PITCH = [
@@ -126,17 +126,7 @@ export default function Home() {
         </Link>
       </section>
 
-      <footer className="bg-[#f3ede4] px-6 pt-10 md:px-12">
-        <div className="flex flex-col justify-between gap-3 md:flex-row">
-          <p className="text-sm text-ink/70">
-            <span className="font-deva">श्रवण · मनन · निदिध्यासन</span> — hear it, reflect on it, keep it
-          </p>
-          <p className="label text-ink/50">Built on Sarvam AI</p>
-        </div>
-        <div className="mt-8">
-          <Wordmark />
-        </div>
-      </footer>
+      <Footer />
     </main>
   );
 }

@@ -6,19 +6,19 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Block } from "@/app/api/page/route";
 import { HoldToTalk } from "@/components/HoldToTalk";
 import { Nav } from "@/components/Nav";
-import { LANGUAGES, langName, type LangCode } from "@/lib/languages";
+import { LANGUAGES, isLang, langName, type LangCode } from "@/lib/languages";
 import { post, reply, sentences } from "@/lib/client/api";
 import { SAMPLE_BOOK, samplePage } from "@/lib/client/sample";
 import { check } from "@/lib/client/align";
-import { addCards, addWord } from "@/lib/client/store";
-import { fetchSpeech, play, say, stopVoice, transcribe, unlockAudio } from "@/lib/client/voice";
+import { addCards, addWord, logFluency, logPage } from "@/lib/client/store";
+import { fetchSpeech, play, say, speechFile, stopVoice, transcribe, unlockAudio } from "@/lib/client/voice";
 
 type Stage = "pick" | "reading" | "page";
 // book: the page as written; mine: in the reader's language; both: each sentence, then its meaning.
 type Mode = "book" | "mine" | "both";
 type Lens = { word: string; x: number; y: number; data?: WordInfo; error?: string };
 type WordInfo = { word: string; roman: string | null; meaning: string; simple: string; root: string };
-type Coach = { i: number; ok?: boolean[]; said?: string; busy?: boolean };
+type Coach = { i: number; ok?: boolean[]; said?: string; busy?: boolean; wpm?: number };
 type Talk = { question: string; answer?: string; onPage?: boolean };
 
 export default function ReadPage() {
@@ -44,6 +44,8 @@ export default function ReadPage() {
   const [thinking, setThinking] = useState(false);
   const [kept, setKept] = useState<number | null>(null);
   const [keeping, setKeeping] = useState(false);
+  const [sharing, setSharing] = useState<string | null>(null);
+  const [parcel, setParcel] = useState<{ file: File; note: string } | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
   const stop = useCallback(() => {
@@ -61,6 +63,8 @@ export default function ReadPage() {
       setTalk(null);
       setLens(null);
       setCoach(null);
+      setParcel(null);
+      setSharing(null);
       setBlocks([]);
       translations.current.clear();
       setBook(name);
@@ -84,6 +88,7 @@ export default function ReadPage() {
             if (!res.blocks?.length) throw new Error("No text found. Try a clearer, closer photo.");
             setBlocks(res.blocks);
             setStage("page");
+            logPage().catch(() => {});
             return;
           }
           if (res.state === "failed") throw new Error("Could not read that photo. Try a clearer, closer one.");
@@ -104,7 +109,17 @@ export default function ReadPage() {
   }, [readFile]);
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("sample") === "1") {
+    const params = new URLSearchParams(window.location.search);
+    const a = params.get("from");
+    const b = params.get("to");
+    if (isLang(a) || isLang(b)) {
+      const t = setTimeout(() => {
+        if (isLang(a)) setFrom(a);
+        if (isLang(b)) setTo(b);
+      }, 0);
+      return () => clearTimeout(t);
+    }
+    if (params.get("sample") === "1") {
       const t = setTimeout(trySample, 0);
       return () => clearTimeout(t);
     }
@@ -210,14 +225,18 @@ export default function ReadPage() {
     setCoach({ i: active ?? 0 });
   }
 
-  async function coachRead(clip: Blob) {
+  async function coachRead(clip: Blob, ms: number) {
     if (!coach) return;
     const i = coach.i;
     setCoach({ i, busy: true });
     setError(null);
     try {
       const said = await transcribe(clip, from);
-      setCoach({ i, said, ok: check(blocks[i].text, said) });
+      const ok = check(blocks[i].text, said);
+      // Correct words per minute, the usual measure of reading fluency.
+      const wpm = ok.filter(Boolean).length / Math.max(ms / 60000, 0.05);
+      if (ok.some(Boolean)) logFluency(wpm).catch(() => {});
+      setCoach({ i, said, ok, wpm });
     } catch (e) {
       setCoach({ i });
       setError((e as Error).message);
@@ -241,6 +260,53 @@ export default function ReadPage() {
       setError((e as Error).message);
     } finally {
       setKeeping(false);
+    }
+  }
+
+  // Turns the page into one audio file in the reader's language and hands it to WhatsApp or the share sheet.
+  async function sendToFamily() {
+    // Phones only open the share sheet straight after a tap, so preparing and sharing are two taps.
+    if (parcel) {
+      try {
+        await navigator.share({ files: [parcel.file], title: book || "A page", text: parcel.note });
+        setSharing(null);
+        setParcel(null);
+      } catch (e) {
+        if ((e as Error).name !== "AbortError") setError("Could not open sharing on this device.");
+      }
+      return;
+    }
+    stop();
+    setError(null);
+    setSharing("Preparing the audio…");
+    try {
+      const text = (await Promise.all(blocks.map((b) => translate(b.text)))).join("\n\n");
+      const parts: Blob[] = [];
+      let chunk = "";
+      for (const s of sentences(text)) {
+        if ((chunk + " " + s).length > 1200 && chunk) {
+          parts.push(await speechFile(chunk, to, pace));
+          chunk = "";
+        }
+        chunk = chunk ? `${chunk} ${s}` : s;
+      }
+      if (chunk) parts.push(await speechFile(chunk, to, pace));
+      const file = new File(parts, `${(book || "page").replace(/[^\p{L}\p{M}\p{N} -]/gu, "").slice(0, 40) || "page"}.mp3`, { type: "audio/mpeg" });
+      const note = `${book || "A page"} — read aloud in ${langName(to)} with Manan.\n\n${text.slice(0, 600)}`;
+      if (navigator.canShare?.({ files: [file] })) {
+        setParcel({ file, note });
+        setSharing("Ready. Tap Share to send it on WhatsApp.");
+      } else {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(file);
+        a.download = file.name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+        setSharing("Audio saved. Attach it in WhatsApp or any chat.");
+      }
+    } catch (e) {
+      setSharing(null);
+      if ((e as Error).name !== "AbortError") setError((e as Error).message);
     }
   }
 
@@ -382,6 +448,13 @@ export default function ReadPage() {
                 >
                   {coach ? "Done reading" : "I'll read it myself"}
                 </button>
+                <button
+                  onClick={sendToFamily}
+                  disabled={sharing === "Preparing the audio…"}
+                  className="rounded-full border border-ink/15 px-4 py-2 text-sm font-medium hover:border-maroon hover:text-maroon disabled:opacity-50"
+                >
+                  {parcel ? "Share" : "Send to family"}
+                </button>
                 <label className="flex items-center gap-2 text-sm text-muted">
                   Speed
                   <input
@@ -444,7 +517,7 @@ export default function ReadPage() {
               {coach && (
                 <div className="rounded-2xl border border-maroon/30 bg-maroon/5 p-5">
                   {coach.ok ? (
-                    <CoachResult ok={coach.ok} onAgain={() => setCoach({ i: coach.i })} onNext={() => coach.i + 1 < blocks.length && setCoach({ i: coach.i + 1 })} />
+                    <CoachResult ok={coach.ok} wpm={coach.wpm} onAgain={() => setCoach({ i: coach.i })} onNext={() => coach.i + 1 < blocks.length && setCoach({ i: coach.i + 1 })} />
                   ) : (
                     <p className="text-ink/80">
                       Hold the button below and read paragraph {coach.i + 1} out loud. Manan will mark any word that needs practice. Tap another paragraph
@@ -488,6 +561,7 @@ export default function ReadPage() {
                 </div>
               ) : null}
 
+              {sharing && <p className="text-sm text-ink/70">{sharing}</p>}
               {error && <p className="rounded-xl bg-maroon/10 px-4 py-3 text-maroon">{error}</p>}
             </div>
 
@@ -550,7 +624,7 @@ export default function ReadPage() {
   );
 }
 
-function CoachResult({ ok, onAgain, onNext }: { ok: boolean[]; onAgain: () => void; onNext: () => void }) {
+function CoachResult({ ok, wpm, onAgain, onNext }: { ok: boolean[]; wpm?: number; onAgain: () => void; onNext: () => void }) {
   const good = ok.filter(Boolean).length;
   const all = good === ok.length;
   return (
@@ -561,6 +635,11 @@ function CoachResult({ ok, onAgain, onNext }: { ok: boolean[]; onAgain: () => vo
         </p>
         <p className="text-ink/80">{all ? "Every word, clearly read." : "words read clearly. Tap a marked word to hear it slowly."}</p>
       </div>
+      {wpm !== undefined && good > 0 && (
+        <p className="text-sm text-ink/70">
+          <b className="text-ink">{Math.round(wpm)}</b> correct words a minute. Your week is on the Recall screen.
+        </p>
+      )}
       <div className="flex gap-2">
         <button onClick={onAgain} className="rounded-full border border-ink/20 px-4 py-2 text-sm hover:border-maroon">
           Try again

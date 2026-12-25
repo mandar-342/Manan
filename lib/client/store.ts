@@ -57,3 +57,41 @@ export async function dueCards(): Promise<Card[]> {
 }
 
 export const DAY = 24 * 60 * 60 * 1000;
+
+// ---- Reading log: pages per day and read-along fluency, for the streak and the fluency chart.
+
+export type Day = { pages: number; wpm: number[] };
+const LOG = "manan:log";
+
+export const dayKey = (t = Date.now()) => {
+  const d = new Date(t);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+export async function loadLog(): Promise<Record<string, Day>> {
+  return ((await get(LOG)) as Record<string, Day> | undefined) ?? {};
+}
+
+async function touch(change: (d: Day) => void) {
+  const log = await loadLog();
+  const key = dayKey();
+  const day = log[key] ?? { pages: 0, wpm: [] };
+  change(day);
+  log[key] = day;
+  await set(LOG, log);
+}
+
+export const logPage = () => touch((d) => void (d.pages += 1));
+export const logFluency = (wpm: number) => touch((d) => void d.wpm.push(Math.round(wpm)));
+
+// Days in a row, ending today or yesterday, with at least one page read.
+export function streak(log: Record<string, Day>) {
+  let n = 0;
+  let t = Date.now();
+  if (!log[dayKey(t)]?.pages) t -= DAY;
+  while (log[dayKey(t)]?.pages) {
+    n++;
+    t -= DAY;
+  }
+  return n;
+}

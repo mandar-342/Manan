@@ -2,6 +2,7 @@
 let el: HTMLAudioElement | null = null;
 let settle: (() => void) | null = null;
 const cache = new Map<string, string>();
+const blobs = new Map<string, Blob>();
 
 function player() {
   if (!el) {
@@ -31,9 +32,17 @@ export async function fetchSpeech(text: string, lang: string, pace = 1): Promise
     const err = await res.json().catch(() => null);
     throw new Error(err?.error ?? "Could not read that aloud.");
   }
-  const url = URL.createObjectURL(await res.blob());
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
   cache.set(key, url);
+  blobs.set(key, blob);
   return url;
+}
+
+// The same speech as raw audio, for saving or sharing.
+export async function speechFile(text: string, lang: string, pace = 1): Promise<Blob> {
+  await fetchSpeech(text, lang, pace);
+  return blobs.get(`${lang}|${pace}|${text}`)!;
 }
 
 // Plays a clip and resolves when it ends or is stopped.

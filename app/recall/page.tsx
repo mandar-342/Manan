@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { HoldToTalk } from "@/components/HoldToTalk";
 import { Nav } from "@/components/Nav";
+import { ReadingStats } from "@/components/ReadingStats";
 import { post } from "@/lib/client/api";
 import { DAY, dueCards, loadCards, review, type Card } from "@/lib/client/store";
 import { say, stopVoice, transcribe, unlockAudio } from "@/lib/client/voice";
@@ -72,6 +73,7 @@ export default function RecallPage() {
         <h1 className="font-serif text-5xl leading-[1.05] tracking-tight">
           What do you remember<span className="text-maroon">?</span>
         </h1>
+        <ReadingStats />
 
         {all === null ? null : !card ? (
           <div className="flex flex-col gap-4 rounded-2xl border border-ink/15 p-6">

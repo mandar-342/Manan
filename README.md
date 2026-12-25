@@ -23,6 +23,9 @@ Indian tradition describes learning in three steps: **श्रवण** (hear it
 - **Bridge mode.** Hear each sentence in the book's language, then straight away in yours, so you follow the original without losing the meaning.
 - **Read-along coach.** Read a paragraph out loud yourself. Manan (Saaras) hears you and marks each printed word you skipped or stumbled on; tap a marked word to hear it slowly. It builds reading skill, not only listening.
 - **Word bank.** Every word you look up comes back later as a recall question, graded by Sarvam Prism.
+- **Fluency meter.** The read-along coach also reports correct words per minute, the usual measure of reading fluency, and charts your best each day for the past week.
+- **Reading streak.** A goal of ten pages a day, with a streak of days read in a row.
+- **Send to family.** Turn the page into one audio file in the listener's language and share it to WhatsApp in two taps.
 - **Grounded answers.** Questions are answered only from the page; if the page doesn't say, Manan says so instead of guessing.
 
 Works for 11 languages: Hindi, Marathi, English, Bengali, Gujarati, Tamil, Telugu, Kannada, Malayalam, Punjabi and Odia. The book's language and the reader's language can be any pair.
@@ -69,8 +72,11 @@ The microphone needs HTTPS on phones, so to try it on a phone use a deployed cop
 ```
 app/
   page.tsx          landing page
-  read/page.tsx     snap → read aloud → word lens → ask → keep
-  recall/page.tsx   spoken recall, graded by Prism
+  read/page.tsx     snap → read aloud → word lens → ask → read along → share → keep
+  recall/page.tsx   spoken recall graded by Prism, streak and fluency chart
+  use-cases/        who Manan is for
+  languages/        search languages, pick a pair, open the reader with it
+  help/             questions and privacy
   api/*             one small route per Sarvam call
 lib/
   languages.ts      supported languages

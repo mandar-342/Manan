@@ -6,7 +6,7 @@ import { Recorder, stopVoice, unlockAudio } from "@/lib/client/voice";
 type Props = {
   label: string;
   busy?: boolean;
-  onClip: (clip: Blob) => void;
+  onClip: (clip: Blob, ms: number) => void;
   onError: (message: string) => void;
   className?: string;
 };
@@ -38,8 +38,9 @@ export function HoldToTalk({ label, busy, onClip, onError, className = "" }: Pro
     setLive(false);
     const clip = await rec.current.stop();
     rec.current = null;
-    if (Date.now() - started.current < 500) return onError("Hold the button while you speak.");
-    onClip(clip);
+    const ms = Date.now() - started.current;
+    if (ms < 500) return onError("Hold the button while you speak.");
+    onClip(clip, ms);
   }
 
   return (

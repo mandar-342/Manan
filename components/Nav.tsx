@@ -10,6 +10,14 @@ export function Mark({ className = "" }: { className?: string }) {
   );
 }
 
+const LINKS = [
+  ["/read", "Read"],
+  ["/recall", "Recall"],
+  ["/use-cases", "Use cases"],
+  ["/languages", "Languages"],
+  ["/help", "Help"],
+] as const;
+
 // overlay: float over the page (landing hero) instead of taking up space.
 export function Nav({ overlay = false }: { overlay?: boolean }) {
   return (
@@ -20,16 +28,22 @@ export function Nav({ overlay = false }: { overlay?: boolean }) {
         <Mark className={`h-6 w-6 -translate-y-px ${overlay ? "" : "text-maroon"}`} />
         <span className="display text-[22px] tracking-tight">Manan</span>
       </Link>
-      <nav className="label flex items-center gap-6 opacity-80 md:gap-9">
-        <Link href="/read" className="hover:text-maroon">
-          Read
-        </Link>
-        <Link href="/recall" className="hover:text-maroon">
-          Recall
-        </Link>
-        <Link href="/#how" className="hidden hover:text-maroon sm:inline">
-          How it works
-        </Link>
+      <nav className="label flex items-center gap-6 opacity-80 md:gap-8">
+        {LINKS.map(([href, name], i) => (
+          <Link key={href} href={href} className={`hover:opacity-60 ${i > 1 ? "hidden lg:inline" : ""}`}>
+            {name}
+          </Link>
+        ))}
+        <details className="relative lg:hidden">
+          <summary className="cursor-pointer list-none hover:opacity-60">More</summary>
+          <div className="absolute right-0 top-7 flex w-40 flex-col gap-3 rounded-lg bg-ink p-4 text-paper shadow-xl">
+            {LINKS.slice(2).map(([href, name]) => (
+              <Link key={href} href={href} className="hover:text-saffron">
+                {name}
+              </Link>
+            ))}
+          </div>
+        </details>
       </nav>
     </header>
   );
