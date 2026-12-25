@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Mark, Nav } from "@/components/Nav";
+import { Hero3D } from "@/components/Hero3D";
 import { PageDemo } from "@/components/PageDemo";
 
 const PITCH = [
@@ -58,7 +59,7 @@ export default function Home() {
             </Link>
           </div>
         </div>
-        <PageDemo />
+        <Hero3D />
       </section>
 
       <section id="pitch" className="bg-ink px-5 py-24 text-paper md:px-10">
@@ -78,6 +79,17 @@ export default function Home() {
             ))}
           </div>
         </div>
+      </section>
+
+      <section className="mx-auto grid max-w-6xl items-center gap-16 px-5 pt-24 md:grid-cols-2 md:px-10">
+        <div className="flex flex-col gap-5">
+          <p className="text-xs font-medium uppercase tracking-[0.2em] text-maroon">See it read</p>
+          <h2 className="font-serif text-4xl leading-tight md:text-5xl">Every line lit up as it is read. Every hard word one tap away.</h2>
+          <p className="max-w-md leading-relaxed text-ink/75">
+            Listen in the book&apos;s language, in yours, or both, sentence by sentence. Or read it yourself and Manan marks the words to practise.
+          </p>
+        </div>
+        <PageDemo />
       </section>
 
       <section id="how" className="mx-auto max-w-6xl px-5 py-24 md:px-10">

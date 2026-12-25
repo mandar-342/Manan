@@ -18,6 +18,13 @@ Indian tradition describes learning in three steps: **श्रवण** (hear it
 | Reflect on it | Tap a word, or hold the button and ask | Explains the word in your language with its pronunciation and root (Sarvam 105B + transliteration). Answers spoken questions (Saaras → Sarvam 105B → Bulbul) using only the page. If the answer is not on the page, it says so instead of guessing. |
 | Keep it | Press “Keep this page” | Picks the two or three ideas worth remembering and turns them into questions. Over the next days you answer out loud; Sarvam Prism judges how much you remembered and the next question is spaced out accordingly. |
 
+### What makes it different
+
+- **Bridge mode.** Hear each sentence in the book's language, then straight away in yours, so you follow the original without losing the meaning.
+- **Read-along coach.** Read a paragraph out loud yourself. Manan (Saaras) hears you and marks each printed word you skipped or stumbled on; tap a marked word to hear it slowly. It builds reading skill, not only listening.
+- **Word bank.** Every word you look up comes back later as a recall question, graded by Sarvam Prism.
+- **Grounded answers.** Questions are answered only from the page; if the page doesn't say, Manan says so instead of guessing.
+
 Works for 11 languages: Hindi, Marathi, English, Bengali, Gujarati, Tamil, Telugu, Kannada, Malayalam, Punjabi and Odia. The book's language and the reader's language can be any pair.
 
 No sign-up. Kept pages and recall questions stay in your browser (IndexedDB).
