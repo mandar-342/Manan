@@ -9,7 +9,8 @@ import { Nav } from "@/components/Nav";
 import { LANGUAGES, langName, type LangCode } from "@/lib/languages";
 import { post, reply, sentences } from "@/lib/client/api";
 import { SAMPLE_BOOK, samplePage } from "@/lib/client/sample";
-import { addCards } from "@/lib/client/store";
+import { check } from "@/lib/client/align";
+import { addCards, addWord } from "@/lib/client/store";
 import { fetchSpeech, play, say, stopVoice, transcribe, unlockAudio } from "@/lib/client/voice";
 
 type Stage = "pick" | "reading" | "page";
@@ -17,6 +18,7 @@ type Stage = "pick" | "reading" | "page";
 type Mode = "book" | "mine" | "both";
 type Lens = { word: string; x: number; y: number; data?: WordInfo; error?: string };
 type WordInfo = { word: string; roman: string | null; meaning: string; simple: string; root: string };
+type Coach = { i: number; ok?: boolean[]; said?: string; busy?: boolean };
 type Talk = { question: string; answer?: string; onPage?: boolean };
 
 export default function ReadPage() {
@@ -37,6 +39,7 @@ export default function ReadPage() {
   const [saying, setSaying] = useState<string | null>(null); // translated line being spoken
 
   const [lens, setLens] = useState<Lens | null>(null);
+  const [coach, setCoach] = useState<Coach | null>(null);
   const [talk, setTalk] = useState<Talk | null>(null);
   const [thinking, setThinking] = useState(false);
   const [kept, setKept] = useState<number | null>(null);
@@ -57,6 +60,7 @@ export default function ReadPage() {
       setKept(null);
       setTalk(null);
       setLens(null);
+      setCoach(null);
       setBlocks([]);
       translations.current.clear();
       setBook(name);
@@ -167,6 +171,7 @@ export default function ReadPage() {
     try {
       const data = await post<WordInfo>("/api/word", { word: clean, sentence: blocks[i].text, from, to });
       setLens((l) => (l?.word === clean ? { ...at, data } : l));
+      if (data.meaning) addWord({ word: clean, meaning: data.meaning, book: book || "A page", from, to }).catch(() => {});
     } catch (err) {
       setLens((l) => (l?.word === clean ? { ...at, error: (err as Error).message } : l));
     }
@@ -195,6 +200,27 @@ export default function ReadPage() {
       setError((e as Error).message);
     } finally {
       setThinking(false);
+    }
+  }
+
+  function startCoach() {
+    stop();
+    setLens(null);
+    setTalk(null);
+    setCoach({ i: active ?? 0 });
+  }
+
+  async function coachRead(clip: Blob) {
+    if (!coach) return;
+    const i = coach.i;
+    setCoach({ i, busy: true });
+    setError(null);
+    try {
+      const said = await transcribe(clip, from);
+      setCoach({ i, said, ok: check(blocks[i].text, said) });
+    } catch (e) {
+      setCoach({ i });
+      setError((e as Error).message);
     }
   }
 
@@ -348,6 +374,14 @@ export default function ReadPage() {
                     ))}
                   </div>
                 )}
+                <button
+                  onClick={() => (coach ? setCoach(null) : startCoach())}
+                  className={`rounded-full border px-4 py-2 text-sm font-medium ${
+                    coach ? "border-maroon bg-maroon/10 text-maroon" : "border-ink/15 hover:border-maroon hover:text-maroon"
+                  }`}
+                >
+                  {coach ? "Done reading" : "I'll read it myself"}
+                </button>
                 <label className="flex items-center gap-2 text-sm text-muted">
                   Speed
                   <input
@@ -363,37 +397,62 @@ export default function ReadPage() {
               </div>
 
               <article className="flex flex-col gap-4">
-                {blocks.map((b, i) => (
+                {blocks.map((b, i) => {
+                  let n = -1;
+                  const marks = coach?.i === i ? coach.ok : undefined;
+                  return (
                   <p
                     key={b.id}
+                    onClick={() => coach && !coach.busy && setCoach({ i })}
                     className={`rounded-xl px-3 py-2 font-deva text-xl leading-[1.9] transition ${
-                      active === i ? "bg-saffron/20" : ""
+                      coach?.i === i ? "bg-maroon/5 ring-1 ring-maroon/30" : active === i ? "bg-saffron/20" : ""
                     }`}
                   >
-                    {b.text.split(/(\s+)/).map((w, k) =>
-                      /\s/.test(w) ? (
-                        w
-                      ) : (
+                    {b.text.split(/(\s+)/).map((w, k) => {
+                      if (/\s/.test(w) || !w) return w;
+                      n++;
+                      const missed = marks ? marks[n] === false : false;
+                      return (
                         <span
                           key={k}
                           role="button"
                           tabIndex={0}
                           onClick={(e) => {
                             e.stopPropagation();
-                            openWord(w, i, e);
+                            if (missed) say(w.replace(/[।॥,.;:!?"'“”‘’()]/g, ""), from, 0.7).catch(() => {});
+                            else openWord(w, i, e);
                           }}
-                          className="cursor-pointer rounded decoration-saffron decoration-2 underline-offset-4 hover:underline"
+                          className={`cursor-pointer rounded decoration-2 underline-offset-4 ${
+                            missed
+                              ? "bg-maroon/15 text-maroon underline decoration-maroon decoration-wavy"
+                              : marks
+                                ? "text-emerald-800"
+                                : "decoration-saffron hover:underline"
+                          }`}
                         >
                           {w}
                         </span>
-                      ),
-                    )}
+                      );
+                    })}
                     {active === i && saying && (
                       <span className="mt-2 block border-l-2 border-maroon pl-3 font-deva text-lg leading-relaxed text-maroon">{saying}</span>
                     )}
                   </p>
-                ))}
+                  );
+                })}
               </article>
+              {coach && (
+                <div className="rounded-2xl border border-maroon/30 bg-maroon/5 p-5">
+                  {coach.ok ? (
+                    <CoachResult ok={coach.ok} onAgain={() => setCoach({ i: coach.i })} onNext={() => coach.i + 1 < blocks.length && setCoach({ i: coach.i + 1 })} />
+                  ) : (
+                    <p className="text-ink/80">
+                      Hold the button below and read paragraph {coach.i + 1} out loud. Manan will mark any word that needs practice. Tap another paragraph
+                      to switch.
+                    </p>
+                  )}
+                </div>
+              )}
               <p className="text-sm text-muted">Tap any word for its meaning in {langName(to)}.</p>
 
               <AnimatePresence>
@@ -433,7 +492,11 @@ export default function ReadPage() {
             </div>
 
             <div className="fixed inset-x-0 bottom-0 z-30 flex justify-center gap-3 bg-gradient-to-t from-paper via-paper/95 to-transparent px-4 pb-5 pt-10">
-              <HoldToTalk label={`Hold to ask in ${langName(to)}`} busy={thinking} onClip={ask} onError={setError} />
+              {coach ? (
+                <HoldToTalk label={`Hold and read paragraph ${coach.i + 1}`} busy={coach.busy} onClip={coachRead} onError={setError} />
+              ) : (
+                <HoldToTalk label={`Hold to ask in ${langName(to)}`} busy={thinking} onClip={ask} onError={setError} />
+              )}
               <button
                 onClick={keep}
                 disabled={keeping || kept !== null}
@@ -473,6 +536,7 @@ export default function ReadPage() {
                 {lens.data.root && lens.data.root !== lens.word && (
                   <p className="text-xs text-paper/50">Root: {lens.data.root}</p>
                 )}
+                <p className="mt-1 text-xs text-saffron/80">Saved to your word bank</p>
               </div>
             ) : lens.error ? (
               <p className="mt-2 text-sm text-saffron">{lens.error}</p>
@@ -483,6 +547,29 @@ export default function ReadPage() {
         )}
       </AnimatePresence>
     </main>
+  );
+}
+
+function CoachResult({ ok, onAgain, onNext }: { ok: boolean[]; onAgain: () => void; onNext: () => void }) {
+  const good = ok.filter(Boolean).length;
+  const all = good === ok.length;
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-baseline gap-3">
+        <p className="font-serif text-4xl text-maroon">
+          {good}/{ok.length}
+        </p>
+        <p className="text-ink/80">{all ? "Every word, clearly read." : "words read clearly. Tap a marked word to hear it slowly."}</p>
+      </div>
+      <div className="flex gap-2">
+        <button onClick={onAgain} className="rounded-full border border-ink/20 px-4 py-2 text-sm hover:border-maroon">
+          Try again
+        </button>
+        <button onClick={onNext} className="rounded-full bg-maroon px-4 py-2 text-sm text-paper">
+          Next paragraph
+        </button>
+      </div>
+    </div>
   );
 }
 
