@@ -2,88 +2,120 @@
 
 **Read any page. Remember it.**
 
-Point your phone at a printed page in an Indian language. Manan reads it aloud, explains any word in the language you think in, answers your spoken questions from the page itself, and asks you about it again before you forget.
+> *The book is in Marathi. The reader thinks in Hindi.*
 
-Built for the Sarvam Year-End Hackathon, **Track 01 — Read More Books**.
+Manan is a voice-first reading companion for Indian languages. Point your phone at any printed page, hear it read aloud line by line, tap any word for an explanation in the language you think in, ask spoken questions answered strictly from the page, and practice spaced recall before you forget.
 
-> The book is in Marathi. The reader thinks in Hindi.
+Built for the **Sarvam Year-End Hackathon — Resolution 01: Read More Books**.
 
-Indian tradition describes learning in three steps: **श्रवण** (hear it), **मनन** (reflect on it) and **निदिध्यासन** (make it yours). Manan follows the same three.
+- **Live App:** [manan-seven.vercel.app](https://manan-seven.vercel.app)
+- **Repository:** [github.com/mandar-342/Manan](https://github.com/mandar-342/Manan)
+- **Quick Try:** Open `/read` on the live app and select **Try a sample Marathi page** — no book or sign-up required.
 
-## What it does
+---
 
-| Step | What you do | What Manan does |
+## Philosophy
+
+Indian tradition describes deep learning in three stages:
+
+1. **Shravan (श्रवण)** — *Hear it.* Capture the page and listen to it in its original voice or your own language.
+2. **Manan (मनन)** — *Reflect on it.* Pause on unfamiliar words, ask questions out loud, and read aloud with live feedback.
+3. **Nididhyasan (निदिध्यासन)** — *Make it yours.* Revisit key ideas and looked-up words through spaced spoken recall until they stick.
+
+Manan turns that three-step cadence into a calm, distraction-free reading loop on the web.
+
+---
+
+## Product Capabilities
+
+| Stage | User Action | What Manan Does |
 |---|---|---|
-| Hear it | Snap a page | Reads the page with Sarvam Vision, then reads it aloud line by line with Bulbul, highlighting each paragraph on your photo. Switch to read it in your own language with Sarvam Translate. |
-| Reflect on it | Tap a word, or hold the button and ask | Explains the word in your language with its pronunciation and root (Sarvam 105B + transliteration). Answers spoken questions (Saaras → Sarvam 105B → Bulbul) using only the page. If the answer is not on the page, it says so instead of guessing. |
-| Keep it | Press “Keep this page” | Picks the two or three ideas worth remembering and turns them into questions. Over the next days you answer out loud; Sarvam Prism judges how much you remembered and the next question is spaced out accordingly. |
+| **Hear it** | Snap a page or load the sample | Extracts ordered paragraphs with bounding positions using **Sarvam Vision**, then reads aloud line by line with **Bulbul**, highlighting each paragraph directly on the page photo. |
+| **Bridge & Translate** | Switch to **Both** or your language | Translates passages into your thinking language via **Sarvam Translate**. In **Bridge mode**, each sentence is spoken in the book's language followed immediately by yours. |
+| **Word Lens** | Tap any word on the page | Shows Latin transliteration, contextual meaning, and root form in your language (**Sarvam 105B** + **Transliteration**), and saves the word to your personal word bank. |
+| **Reflect out loud** | Hold the mic button and ask | Transcribes your spoken question (**Saaras**), answers strictly from the current page (**Sarvam 105B**), and speaks the answer back (**Bulbul**). If the page does not contain the answer, Manan says so instead of guessing. |
+| **Read-along coach** | Read a paragraph aloud yourself | Listens via **Saaras**, marks skipped or stumbled words so you can tap to hear them slowly, and tracks reading fluency in correct words per minute (WPM). |
+| **Keep & Recall** | Press **Keep this page** | Distills 2–3 core ideas into recall prompts. Over the following days, you answer out loud on `/recall`; **Sarvam Prism** grades comprehension on a 4-level scale and schedules the next review. |
+| **Send to family** | Export page audio | Combines the passage into a single audio file in the listener's language for quick sharing on WhatsApp. |
 
-### What makes it different
+### Supported Languages (11 Indic Languages + English Pairs)
 
-- **Bridge mode.** Hear each sentence in the book's language, then straight away in yours, so you follow the original without losing the meaning.
-- **Read-along coach.** Read a paragraph out loud yourself. Manan (Saaras) hears you and marks each printed word you skipped or stumbled on; tap a marked word to hear it slowly. It builds reading skill, not only listening.
-- **Word bank.** Every word you look up comes back later as a recall question, graded by Sarvam Prism.
-- **Fluency meter.** The read-along coach also reports correct words per minute, the usual measure of reading fluency, and charts your best each day for the past week.
-- **Reading streak.** A goal of ten pages a day, with a streak of days read in a row.
-- **Send to family.** Turn the page into one audio file in the listener's language and share it to WhatsApp in two taps.
-- **Grounded answers.** Questions are answered only from the page; if the page doesn't say, Manan says so instead of guessing.
+Hindi (`hi-IN`), Marathi (`mr-IN`), English (`en-IN`), Bengali (`bn-IN`), Gujarati (`gu-IN`), Tamil (`ta-IN`), Telugu (`te-IN`), Kannada (`kn-IN`), Malayalam (`ml-IN`), Punjabi (`pa-IN`), and Odia (`od-IN`). Any pair can be chosen as the book language and thinking language.
 
-Works for 11 languages: Hindi, Marathi, English, Bengali, Gujarati, Tamil, Telugu, Kannada, Malayalam, Punjabi and Odia. The book's language and the reader's language can be any pair.
+---
 
-No sign-up. Kept pages and recall questions stay in your browser (IndexedDB).
+## Sarvam AI Architecture
 
-## Sarvam products used
+Every AI capability in Manan runs through a dedicated, validated server route in `app/api/`:
 
-| Product | Where |
-|---|---|
-| Sarvam Vision (Document AI) | `app/api/page` — reads the photographed page into ordered paragraphs with positions |
-| Bulbul (`bulbul:v4-flash`) | `app/api/speak` — reads the page, answers and questions aloud |
-| Saaras (`saaras:v4`) | `app/api/listen` — hears spoken questions and recall answers |
-| Sarvam Translate (`sarvam-translate:v1`) | `app/api/translate` — reads the page in the reader's language |
-| Transliteration | `app/api/word` — shows how a word is pronounced in Latin letters |
-| Sarvam 105B | `app/api/word`, `app/api/ask`, `app/api/cards` — word meanings, page-grounded answers, recall questions |
-| Sarvam Prism | `app/api/grade` — scores a spoken recall answer on a 4-level scale |
+| Sarvam Product | Model / API | Route | Role in Manan |
+|---|---|---|---|
+| **Sarvam Vision** | Document AI | `app/api/page` | Parses photographed pages into ordered paragraphs and layout coordinates |
+| **Bulbul** | `bulbul:v4-flash` | `app/api/speak` | Synthesizes natural MP3 speech for page reading, word pronunciation, and Q&A replies |
+| **Saaras** | `saaras:v4` | `app/api/listen` | Transcribes spoken questions, read-along attempts, and recall answers |
+| **Sarvam Translate** | `sarvam-translate:v1` | `app/api/translate` | Translates passages for Bridge mode and target-language reading |
+| **Transliteration** | Text Transliterate | `app/api/word` | Renders pronunciation of unfamiliar words in Latin script |
+| **Sarvam 105B** | `sarvam-105b` | `app/api/word`, `app/api/ask`, `app/api/cards` | Contextual word definitions, page-grounded Q&A, and recall card generation |
+| **Sarvam Prism** | `app/api/grade` | `app/api/grade` | Evaluates spoken recall answers on a 4-level retention scale |
 
-## Run it locally
+---
 
-Needs Node.js 20 or newer and a Sarvam API key from [dashboard.sarvam.ai](https://dashboard.sarvam.ai).
+## Privacy & Security
+
+- **Server-only credentials:** `SARVAM_API_KEY` is isolated inside `lib/server/sarvam.ts` (enforced with `server-only`) and is never exposed to the client bundle.
+- **Zero-account, local-first storage:** Kept pages, word banks, reading streaks, and fluency history are stored locally in the browser via IndexedDB (`idb-keyval`).
+- **Ephemeral media processing:** Page photos and voice clips are forwarded to Sarvam APIs for inference and are not persisted on the server.
+- **Input validation & rate limiting:** Every API route enforces payload size limits, language code validation, and per-visitor rate limiting.
+- **Hardened HTTP headers:** Configured in `next.config.ts` with a strict `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `frame-ancestors 'none'`, and `Permissions-Policy` scoping camera and microphone to `'self'`.
+
+---
+
+## Project Layout
+
+```text
+app/
+  page.tsx            Editorial landing page with 3D open-book hero
+  read/page.tsx       Core workspace: capture, read aloud, Bridge mode, Word Lens, Q&A, read-along, keep
+  recall/page.tsx     Spaced spoken recall graded by Sarvam Prism, streak, and WPM fluency chart
+  languages/page.tsx  Searchable language-pair selector
+  use-cases/page.tsx  Reader profiles and everyday scenarios
+  help/page.tsx       FAQ and privacy architecture
+  api/*               Dedicated Next.js Route Handlers for each Sarvam AI service
+lib/
+  languages.ts        Supported BCP-47 language definitions
+  server/sarvam.ts    Server-only Sarvam client, rate limiter, and error normalization
+  client/             Browser audio playback, microphone recording, IndexedDB store, and sample page
+```
+
+---
+
+## Local Development
+
+**Requirements:** Node.js 20+ and a Sarvam AI API key from [dashboard.sarvam.ai](https://dashboard.sarvam.ai).
 
 ```bash
-git clone <this repo>
-cd manan
+git clone https://github.com/mandar-342/Manan.git
+cd Manan
 npm install
-cp .env.example .env.local   # then put your key after SARVAM_API_KEY=
+cp .env.example .env.local
+# Add your key to .env.local: SARVAM_API_KEY=...
 npm run dev
 ```
 
-Open http://localhost:3000 and press **Try a sample page** to see the whole flow without a book.
+Open `http://localhost:3000` and select **Try a sample Marathi page** on `/read` to explore the full workflow immediately.
 
-The microphone needs HTTPS on phones, so to try it on a phone use a deployed copy (for example on Vercel, with `SARVAM_API_KEY` set in the project's environment variables).
+> **Note on mobile testing:** Mobile browsers require HTTPS for microphone and camera access. Use the live deployment at [manan-seven.vercel.app](https://manan-seven.vercel.app) when testing on a phone.
 
-## Security
+---
 
-- The API key is read only on the server (`lib/server/sarvam.ts`, marked `server-only`) and never sent to the browser.
-- Every route checks input types, sizes and language codes, and has a per-visitor rate limit.
-- Photos and voice clips are passed to Sarvam and not stored.
-- Strict security headers (Content-Security-Policy, no framing, microphone and camera limited to this site).
+## Deployment (Vercel)
 
-## Project layout
+1. Import `mandar-342/Manan` in Vercel with the **Next.js** framework preset.
+2. Add `SARVAM_API_KEY` under **Project Settings → Environment Variables**.
+3. Deploy — HTTPS, camera, and microphone permissions are configured out of the box.
 
-```
-app/
-  page.tsx          landing page
-  read/page.tsx     snap → read aloud → word lens → ask → read along → share → keep
-  recall/page.tsx   spoken recall graded by Prism, streak and fluency chart
-  use-cases/        who Manan is for
-  languages/        search languages, pick a pair, open the reader with it
-  help/             questions and privacy
-  api/*             one small route per Sarvam call
-lib/
-  languages.ts      supported languages
-  server/sarvam.ts  Sarvam client, limits, error handling
-  client/           audio, recording, storage, sample page
-```
+---
 
-## Note on timing
+## Note on Timing
 
-All code in this repository was written during the hackathon, starting Dec 25, 2026. An earlier unpublished prototype made on Dec 24 was discarded, and the project was rebuilt from scratch here.
+All code in this repository was written during the Sarvam Year-End Hackathon, starting December 25, 2026. An earlier unpublished prototype from December 24 was discarded, and the project was built fresh here.
