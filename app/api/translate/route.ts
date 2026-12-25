@@ -15,7 +15,7 @@ export async function POST(req: Request) {
       source_language_code: body.from,
       target_language_code: body.to,
       model: "sarvam-translate:v1",
-      mode: "modern-colloquial",
+      mode: "formal",
     });
     return Response.json({ text: res.translated_text });
   } catch (err) {
