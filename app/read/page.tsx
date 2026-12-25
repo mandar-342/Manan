@@ -13,6 +13,8 @@ import { addCards } from "@/lib/client/store";
 import { fetchSpeech, play, say, stopVoice, transcribe, unlockAudio } from "@/lib/client/voice";
 
 type Stage = "pick" | "reading" | "page";
+// book: the page as written; mine: in the reader's language; both: each sentence, then its meaning.
+type Mode = "book" | "mine" | "both";
 type Lens = { word: string; x: number; y: number; data?: WordInfo; error?: string };
 type WordInfo = { word: string; roman: string | null; meaning: string; simple: string; root: string };
 type Talk = { question: string; answer?: string; onPage?: boolean };
@@ -28,10 +30,11 @@ export default function ReadPage() {
 
   const [playing, setPlaying] = useState(false);
   const [active, setActive] = useState<number | null>(null);
-  const [mine, setMine] = useState(false); // read in the reader's own language
+  const [mode, setMode] = useState<Mode>("book");
   const [pace, setPace] = useState(1);
   const translations = useRef(new Map<string, string>());
   const run = useRef(0);
+  const [saying, setSaying] = useState<string | null>(null); // translated line being spoken
 
   const [lens, setLens] = useState<Lens | null>(null);
   const [talk, setTalk] = useState<Talk | null>(null);
@@ -44,6 +47,7 @@ export default function ReadPage() {
     run.current++;
     stopVoice();
     setPlaying(false);
+    setSaying(null);
   }, []);
 
   const readFile = useCallback(
@@ -104,14 +108,23 @@ export default function ReadPage() {
 
   useEffect(() => () => stopVoice(), []);
 
-  async function textFor(i: number, own: boolean) {
-    const b = blocks[i];
-    if (!own || from === to) return b.text;
-    const hit = translations.current.get(b.id);
+  async function translate(text: string) {
+    if (from === to) return text;
+    const hit = translations.current.get(text);
     if (hit) return hit;
-    const { text } = await post<{ text: string }>("/api/translate", { text: b.text, from, to });
-    translations.current.set(b.id, text);
-    return text;
+    const res = await post<{ text: string }>("/api/translate", { text, from, to });
+    translations.current.set(text, res.text);
+    return res.text;
+  }
+
+  // The list of clips to play for one paragraph, as [text, language] pairs.
+  async function clipsFor(i: number, how: Mode): Promise<[string, LangCode][]> {
+    const text = blocks[i].text;
+    if (how === "book" || from === to) return sentences(text).map((s) => [s, from]);
+    if (how === "mine") return sentences(await translate(text)).map((s) => [s, to]);
+    const out: [string, LangCode][] = [];
+    for (const s of sentences(text)) out.push([s, from], [await translate(s), to]);
+    return out;
   }
 
   async function readFrom(start: number) {
@@ -120,21 +133,22 @@ export default function ReadPage() {
     stopVoice();
     setPlaying(true);
     setLens(null);
-    const own = mine;
-    const lang = own ? to : from;
+    const how = mode;
     try {
       for (let i = start; i < blocks.length; i++) {
         if (run.current !== me) return;
         setActive(i);
-        const parts = sentences(await textFor(i, own));
-        let next = fetchSpeech(parts[0], lang, pace);
-        for (let p = 0; p < parts.length; p++) {
+        const clips = await clipsFor(i, how);
+        let next = fetchSpeech(clips[0][0], clips[0][1], pace);
+        for (let p = 0; p < clips.length; p++) {
           const url = await next;
-          if (p + 1 < parts.length) next = fetchSpeech(parts[p + 1], lang, pace);
+          if (p + 1 < clips.length) next = fetchSpeech(clips[p + 1][0], clips[p + 1][1], pace);
           if (run.current !== me) return;
+          setSaying(clips[p][1] === from ? null : clips[p][0]);
           await play(url);
         }
       }
+      setSaying(null);
       if (run.current === me) setActive(null);
     } catch (e) {
       if (run.current === me) setError((e as Error).message);
@@ -320,16 +334,16 @@ export default function ReadPage() {
                 </button>
                 {from !== to && (
                   <div className="flex rounded-full border border-ink/15 p-1 text-sm">
-                    {[false, true].map((own) => (
+                    {(["book", "both", "mine"] as const).map((m) => (
                       <button
-                        key={String(own)}
+                        key={m}
                         onClick={() => {
                           stop();
-                          setMine(own);
+                          setMode(m);
                         }}
-                        className={`rounded-full px-3 py-1.5 ${mine === own ? "bg-ink text-paper" : ""}`}
+                        className={`rounded-full px-3 py-1.5 ${mode === m ? "bg-ink text-paper" : ""}`}
                       >
-                        {own ? `In ${langName(to)}` : `In ${langName(from)}`}
+                        {m === "book" ? langName(from) : m === "mine" ? langName(to) : "Both"}
                       </button>
                     ))}
                   </div>
@@ -373,6 +387,9 @@ export default function ReadPage() {
                           {w}
                         </span>
                       ),
+                    )}
+                    {active === i && saying && (
+                      <span className="mt-2 block border-l-2 border-maroon pl-3 font-deva text-lg leading-relaxed text-maroon">{saying}</span>
                     )}
                   </p>
                 ))}
