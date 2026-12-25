@@ -14,7 +14,6 @@ export async function POST(req: Request) {
       text: input,
       language_code: body.lang,
       model: "bulbul:v4-flash",
-      speaker: "ritu",
       pace,
       output_audio_codec: "mp3",
       enable_cached_responses: true,
