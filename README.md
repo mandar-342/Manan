@@ -16,7 +16,7 @@
 <a href="https://manan-seven.vercel.app/read">
   <img src="https://img.shields.io/badge/TRY_NOW-Sample_Marathi_Page-7a1f2b?style=for-the-badge&labelColor=23170f&logo=bookstack&logoColor=f4ecdd" alt="Try Sample Page" />
 </a>
-<a href="https://github.com/mandar-342/Manan">
+<a href="https://github.com/jaggudada333/Manan">
   <img src="https://img.shields.io/badge/HACKATHON-Sarvam_Resolution_01-7a1f2b?style=for-the-badge&labelColor=23170f" alt="Sarvam Resolution 01" />
 </a>
 
@@ -159,7 +159,7 @@ lib/
 Requires **Node.js 20+** and a Sarvam API key from [dashboard.sarvam.ai](https://dashboard.sarvam.ai).
 
 ```bash
-git clone https://github.com/mandar-342/Manan.git
+git clone https://github.com/jaggudada333/Manan.git
 cd Manan
 npm install
 cp .env.example .env.local
@@ -171,7 +171,7 @@ Open `http://localhost:3000/read` and click **Try a sample Marathi page** to tes
 
 ### Deploy on Vercel
 
-1. Import **`mandar-342/Manan`** on [vercel.com](https://vercel.com) with the **Next.js** preset.
+1. Import **`jaggudada333/Manan`** on [vercel.com](https://vercel.com) with the **Next.js** preset.
 2. Add **`SARVAM_API_KEY`** under **Project Settings → Environment Variables**.
 3. Click **Deploy** — mobile browsers require HTTPS for microphone and camera access, which Vercel provides automatically.
 
@@ -182,8 +182,8 @@ Open `http://localhost:3000/read` and click **Try a sample Marathi page** to tes
 <a href="https://manan-seven.vercel.app">
   <img src="https://img.shields.io/badge/OPEN_MANAN-manan--seven.vercel.app-e0892b?style=for-the-badge&labelColor=23170f" alt="Open Manan" />
 </a>
-<a href="https://github.com/mandar-342/Manan">
-  <img src="https://img.shields.io/badge/GITHUB-mandar--342%2FManan-7a1f2b?style=for-the-badge&labelColor=23170f&logo=github&logoColor=f4ecdd" alt="GitHub Repo" />
+<a href="https://github.com/jaggudada333/Manan">
+  <img src="https://img.shields.io/badge/GITHUB-jaggudada333%2FManan-7a1f2b?style=for-the-badge&labelColor=23170f&logo=github&logoColor=f4ecdd" alt="GitHub Repo" />
 </a>
 
 <br /><br />
